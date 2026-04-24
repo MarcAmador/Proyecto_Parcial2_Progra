@@ -3,6 +3,7 @@
 #include <fstream>
 #include <vector>
 #include <sstream>
+#include <limits>
 
 using namespace std;
 
@@ -14,19 +15,16 @@ struct Estudiante{
 
 // ================= FUNCIONES VISUALES =================
 
-// gotoxy compatible con Linux
 void gotoxy(int x,int y){
     cout << "\033[" << y << ";" << x << "H";
 }
 
-// pausa (reemplazo de system("pause") y getch())
+// ✅ CORREGIDO
 void pausa(){
     cout<<"\nPresione ENTER para continuar...";
-    cin.ignore();
     cin.get();
 }
 
-// ventana con UTF-8
 void ventana(int x1,int y1,int x2,int y2){
     for(int i=x1;i<=x2;i++){
         gotoxy(i,y1); cout<<"─";
@@ -70,8 +68,11 @@ vector<Estudiante> cargarArchivo(){
         getline(ss,e.seccion,'|');
         getline(ss,edadStr,'|');
 
-        if(!edadStr.empty())
+        try{
             e.edad = stoi(edadStr);
+        }catch(...){
+            e.edad = 0;
+        }
 
         lista.push_back(e);
     }
@@ -81,7 +82,7 @@ vector<Estudiante> cargarArchivo(){
 
 // ================= FUNCIONES =================
 
-bool carnetExiste(vector<Estudiante> lista, string carnet){
+bool carnetExiste(const vector<Estudiante>& lista, string carnet){
     for(auto e: lista){
         if(e.carnet == carnet){
             return true;
@@ -117,6 +118,7 @@ void vaciarRegistros(){
     cout<<"Esta accion eliminara TODOS los registros\n";
     cout<<"Desea continuar? (S/N): ";
     cin>>confirmacion;
+    cin.ignore(numeric_limits<streamsize>::max(), '\n'); // ✅ clave
 
     if(confirmacion=='S' || confirmacion=='s'){
         ofstream archivo("RegistroEstudiantes.txt");
@@ -135,7 +137,7 @@ void ingresoDatos(){
     system("clear");
     ventana(10,3,75,22);
 
-    cin.ignore();
+    // ❌ ELIMINADO el cin.ignore inicial (causaba el ENTER extra)
 
     do{
         gotoxy(15,10); cout<<"Seccion: ";
@@ -187,6 +189,8 @@ void ingresoDatos(){
         gotoxy(15,17); cout<<"Edad: ";
         cin>>e.edad;
     }while(e.edad<=0);
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n'); // ✅ necesario
 
     e.curso = "Programacion I";
 
@@ -263,12 +267,31 @@ void consultar(){
 void modificar(){
     vector<Estudiante> lista = cargarArchivo();
 
+    system("clear");
+
+    // ✅ Si no hay registros, salir inmediatamente
+    if(lista.empty()){
+        cout<<"No hay registros.\n";
+        pausa();
+        return;
+    }
+
     consultarListado();
 
     int pos;
+
     cout<<"\nSeleccione numero a modificar: ";
-    cin>>pos;
-    cin.ignore();
+
+    // ✅ Validación de entrada
+    if(!(cin >> pos)){
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout<<"Entrada invalida.\n";
+        pausa();
+        return;
+    }
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
     pos--;
 
@@ -280,7 +303,16 @@ void modificar(){
         cout<<"Sede: "; getline(cin,lista[pos].sede);
         cout<<"Sexo: "; getline(cin,lista[pos].sexo);
         cout<<"Seccion: "; getline(cin,lista[pos].seccion);
-        cout<<"Edad: "; cin>>lista[pos].edad;
+        cout<<"Edad: ";
+
+        // ✅ Validar edad
+        while(!(cin >> lista[pos].edad) || lista[pos].edad <= 0){
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout<<"Edad invalida. Intente de nuevo: ";
+        }
+
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
         guardarArchivo(lista);
         cout<<"Modificado correctamente\n";
@@ -294,19 +326,40 @@ void modificar(){
 void eliminar(){
     vector<Estudiante> lista = cargarArchivo();
 
+    system("clear");
+
+    // ✅ Si no hay registros, salir inmediatamente
+    if(lista.empty()){
+        cout<<"No hay registros.\n";
+        pausa();
+        return;
+    }
+
     consultarListado();
 
     int pos;
     char confirmacion;
 
     cout<<"\nSeleccione numero a eliminar: ";
-    cin>>pos;
+
+    // ✅ Validación de entrada
+    if(!(cin >> pos)){
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout<<"Entrada invalida.\n";
+        pausa();
+        return;
+    }
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
     pos--;
 
     if(pos>=0 && pos<lista.size()){
         cout<<"Eliminar a "<<lista[pos].nombre<<"? (S/N): ";
+
         cin>>confirmacion;
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
         if(confirmacion=='S' || confirmacion=='s'){
             lista.erase(lista.begin()+pos);
@@ -330,6 +383,7 @@ void buscarPorCarnet(){
     system("clear");
     cout<<"Ingrese carnet: ";
     cin>>carnet;
+    cin.ignore(numeric_limits<streamsize>::max(), '\n'); // ✅
 
     for(auto e: lista){
         if(e.carnet == carnet){
@@ -373,6 +427,7 @@ int main(){
 
         gotoxy(15,18); cout<<"Opcion: ";
         cin>>opcion;
+        cin.ignore(numeric_limits<streamsize>::max(), '\n'); // ✅ CLAVE
 
         switch(opcion){
             case 1: ingresoDatos(); break;

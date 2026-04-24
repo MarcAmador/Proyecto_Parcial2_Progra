@@ -1,0 +1,8 @@
+# depslib dependency file v1.0
+1777008311 source:/home/ronaldo-ac/Proyecto_Parcial2_Progra/main.cpp
+	<iostream>
+	<locale.h>
+	<fstream>
+	<vector>
+	<sstream>
+
